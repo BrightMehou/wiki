@@ -1,39 +1,20 @@
 import logging
-import os
 
-import requests
 import streamlit as st
+from resources import get_client, load_topics
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
-
-
-@st.cache_data
-def load_topics() -> list[dict]:
-    response = requests.get(f"{API_BASE_URL}/topic", timeout=30)
-    response.raise_for_status()
-    return response.json()
-
-
-def load_users() -> list[dict]:
-    response = requests.get(f"{API_BASE_URL}/user", timeout=30)
-    response.raise_for_status()
-    return response.json()
+client = get_client()
 
 
 @st.dialog("Ajouter un thème")
 def create_topic() -> None:
     new_topic = st.text_input("Thème")
     if st.button("Ajouter"):
-        response = requests.post(
-            f"{API_BASE_URL}/topic/",
-            json={"topic": new_topic},
-            timeout=30,
-        )
-        response.raise_for_status()
-        logger.info("Création OK: %s", response.json())
+        topic_id = client.create_topic(new_topic)
+        logger.info("Création du thème %s réussie", topic_id)
         load_topics.clear()
         st.rerun()
 
@@ -44,20 +25,16 @@ def create_user() -> None:
     new_last_name = st.text_input("Nom")
     new_pseudo = st.text_input("pseudoe")
     new_email = st.text_input("Email")
+    new_password = st.text_input("Mot de passe", type="password")
     if st.button("Ajouter"):
-        response = requests.post(
-            f"{API_BASE_URL}/user/",
-            json={
-                "first_name": new_first_name,
-                "last_name": new_last_name,
-                "pseudo": new_pseudo,
-                "email": new_email,
-            },
-            timeout=30,
+        user_id = client.create_user(
+            first_name=new_first_name,
+            last_name=new_last_name,
+            pseudo=new_pseudo,
+            email=new_email,
+            password=new_password,
         )
-        response.raise_for_status()
-        logger.info("Création OK: %s", response.json())
-        load_users.clear()
+        logger.info("Création de l'utilisateur %s réussie", user_id)
         st.rerun()
 
 
@@ -90,12 +67,7 @@ with topic:
 
                 if submitted:
                     with st.spinner("Modification en cours..."):
-                        response = requests.put(
-                            f"{API_BASE_URL}/topic/{record['id']}",
-                            json={"topic": new_topic},
-                            timeout=30,
-                        )
-                        response.raise_for_status()
+                        client.update_topic(record["id"], new_topic)
                         logger.info("Modification du thème %s réussie", record["id"])
                         load_topics.clear()
                         st.rerun()
@@ -110,7 +82,7 @@ with user:
         if st.button("Ajouter un utilisateur"):
             create_user()
 
-        users = load_users()
+        users = client.get_users()
         event = st.dataframe(
             users,
             on_select="rerun",
@@ -132,17 +104,13 @@ with user:
 
                 if submitted:
                     with st.spinner("Modification en cours..."):
-                        response = requests.put(
-                            f"{API_BASE_URL}/user/{record['id']}",
-                            json={
-                                "first_name": new_first_name,
-                                "last_name": new_last_name,
-                                "pseudo": new_pseudo,
-                                "email": new_email,
-                            },
-                            timeout=30,
+                        client.update_user(
+                            record["id"],
+                            first_name=new_first_name,
+                            last_name=new_last_name,
+                            pseudo=new_pseudo,
+                            email=new_email,
                         )
-                        response.raise_for_status()
                         logger.info(
                             "Modification de l'utilisateur %s réussie", record["id"]
                         )
