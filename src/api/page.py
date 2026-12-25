@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
-from sqlalchemy import bindparam, text
+from sqlalchemy import bindparam, tstring
 from sqlalchemy.engine import Connection
 
 from src.db.connection import get_db
@@ -33,14 +33,14 @@ class pageOut(BaseModel):
 
 
 def check_topic_exists(connection: Connection, topic_name: str) -> bool:
-    query = "SELECT id FROM topic WHERE topic = :topic;"
-    result = connection.execute(text(query), {"topic": topic_name})
+    query = t"SELECT id FROM topic WHERE topic = {topic_name};"
+    result = connection.execute(tstring(query))
     return result.fetchone()
 
 
 def check_author_exists(connection: Connection, user_id: int) -> bool:
-    query = "SELECT id FROM users WHERE id = :user_id;"
-    result = connection.execute(text(query), {"user_id": user_id})
+    query = t"SELECT id FROM users WHERE id = {user_id};"
+    result = connection.execute(tstring(query))
     return result.fetchone()
 
 
@@ -53,30 +53,25 @@ def load_pages(
     topics: Annotated[list[str] | None, Query()] = None,
     user: str | None = None,
 ):
-    query = """
+    query = t"""
     SELECT p.id, p.title, u.pseudo AS pseudo, p.publication_date, lt.topic
     FROM page p
     JOIN users u ON p.user_id = u.id
     JOIN topic lt ON p.topic_id = lt.id
     WHERE 1=1
     """
-    bind_params = {}
 
     if topics:
-        query += " AND lt.topic IN :topics"
-        bind_params["topics"] = tuple(topics)
+        topics_param = bindparam("topics", topics, expanding=True)
+        query += t" AND lt.topic IN {topics_param}"
 
     if user:
-        query += " AND u.pseudo ILIKE :user"
-        bind_params["user"] = f"%{user}%"
+        user_pattern = f"%{user}%"
+        query += t" AND u.pseudo ILIKE {user_pattern}"
 
-    query += " LIMIT 1000;"
+    query += t" LIMIT 1000;"
 
-    query_text = text(query)
-    if "topics" in bind_params:
-        query_text = query_text.bindparams(bindparam("topics", expanding=True))
-
-    result = connection.execute(query_text, bind_params)
+    result = connection.execute(tstring(query))
     return result.mappings().all()
 
 
@@ -86,16 +81,6 @@ def load_pages(
     response_model=dict[str, int],
 )
 def create_page(page: pageCreate, connection: Annotated[Connection, Depends(get_db)]):
-
-    insert_query = """
-    INSERT INTO page (
-        user_id, title, publication_date, topic_id
-    )
-    VALUES (
-        :user_id, :title, :publication_date, :topic_id
-    ) RETURNING id;
-    """
-
     topic_row = check_topic_exists(connection, page.topic)
 
     if topic_row is None:
@@ -111,15 +96,15 @@ def create_page(page: pageCreate, connection: Annotated[Connection, Depends(get_
             detail=f"Invalid author: '{page.user_id}' does not exist.",
         )
 
-    result = connection.execute(
-        text(insert_query),
-        {
-            "user_id": page.user_id,
-            "title": page.title,
-            "publication_date": page.publication_date,
-            "topic_id": topic_row._mapping["id"],
-        },
+    query = t"""
+    INSERT INTO page (
+        user_id, title, publication_date, topic_id
     )
+    VALUES (
+        {page.user_id}, {page.title}, {page.publication_date}, {topic_row.id}
+    ) RETURNING id;
+    """
+    result = connection.execute(tstring(query))
     connection.commit()
 
     new_id = result.scalar()
@@ -133,16 +118,6 @@ def update_page(
     page: pageUpdate,
     connection: Annotated[Connection, Depends(get_db)],
 ):
-
-    update_query = """
-    UPDATE page
-    SET user_id = :user_id,
-        title = :title,
-        publication_date = :publication_date,
-        topic_id = :topic_id
-    WHERE id = :page_id;
-    """
-
     topic_row = check_topic_exists(connection, page.topic)
 
     if topic_row is None:
@@ -159,16 +134,15 @@ def update_page(
             detail=f"Invalid author: '{page.user_id}' does not exist.",
         )
 
-    result = connection.execute(
-        text(update_query),
-        {
-            "user_id": page.user_id,
-            "title": page.title,
-            "publication_date": page.publication_date,
-            "topic_id": topic_row._mapping["id"],
-            "page_id": page_id,
-        },
-    )
+    query = t"""
+    UPDATE page
+    SET user_id = {page.user_id},
+        title = {page.title},
+        publication_date = {page.publication_date},
+        topic_id = {topic_row.id}
+    WHERE id = {page_id};
+    """
+    result = connection.execute(tstring(query))
     connection.commit()
 
     if result.rowcount == 0:

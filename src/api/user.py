@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import text
+from sqlalchemy import text, tstring
 from sqlalchemy.engine import Connection
 
 from src.db.connection import get_db
@@ -41,8 +41,8 @@ def get_users(connection: Annotated[Connection, Depends(get_db)]):
 
 @user_router.get("/{user_id}", response_model=UserOut)
 def get_user(user_id: int, connection: Annotated[Connection, Depends(get_db)]):
-    query = "SELECT id, first_name, last_name, pseudo, email FROM users WHERE id = :user_id;"
-    result = connection.execute(text(query), {"user_id": user_id})
+    query = t"SELECT id, first_name, last_name, pseudo, email FROM users WHERE id = {user_id};"
+    result = connection.execute(tstring(query))
     row = result.mappings().first()
 
     if row is None:
@@ -59,11 +59,11 @@ def get_user(user_id: int, connection: Annotated[Connection, Depends(get_db)]):
     response_model=dict[str, int],
 )
 def create_user(user: UserCreate, connection: Annotated[Connection, Depends(get_db)]):
-    query = """
+    query = t"""
     INSERT INTO users (first_name, last_name, pseudo, email, password)
-    VALUES (:first_name, :last_name, :pseudo, :email, :password) RETURNING id;
+    VALUES ({user.first_name}, {user.last_name}, {user.pseudo}, {user.email}, {user.password}) RETURNING id;
     """
-    result = connection.execute(text(query), user.model_dump())
+    result = connection.execute(tstring(query))
     connection.commit()
 
     new_id = result.scalar()
@@ -77,15 +77,15 @@ def update_user(
     user: UserUpdate,
     connection: Annotated[Connection, Depends(get_db)],
 ):
-    query = """
+    query = t"""
     UPDATE users
-    SET first_name = :first_name, last_name = :last_name, pseudo = :pseudo, email = :email
-    WHERE id = :user_id;
+    SET first_name = {user.first_name},
+        last_name = {user.last_name},
+        pseudo = {user.pseudo},
+        email = {user.email}
+    WHERE id = {user_id};
     """
-    result = connection.execute(
-        text(query),
-        {**user.model_dump(), "user_id": user_id},
-    )
+    result = connection.execute(tstring(query))
     connection.commit()
 
     if result.rowcount == 0:

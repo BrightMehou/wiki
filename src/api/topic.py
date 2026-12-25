@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import text
+from sqlalchemy import text, tstring
 from sqlalchemy.engine import Connection
 
 from src.db.connection import get_db
@@ -43,8 +43,8 @@ def create_topic(
     topic: TopicCreate,
     connection: Annotated[Connection, Depends(get_db)],
 ):
-    query = "INSERT INTO topic (topic) VALUES (:topic) RETURNING id;"
-    result = connection.execute(text(query), {"topic": topic.topic})
+    query = t"INSERT INTO topic (topic) VALUES ({topic.topic}) RETURNING id;"
+    result = connection.execute(tstring(query))
 
     new_id = result.scalar()
     connection.commit()
@@ -58,11 +58,8 @@ def update_topic(
     topic: TopicUpdate,
     connection: Annotated[Connection, Depends(get_db)],
 ):
-    query = "UPDATE topic SET topic = :new_topic WHERE id = :topic_id;"
-    result = connection.execute(
-        text(query),
-        {"topic_id": topic_id, "new_topic": topic.topic},
-    )
+    query = t"UPDATE topic SET topic = {topic.topic} WHERE id = {topic_id};"
+    result = connection.execute(tstring(query))
 
     if result.rowcount == 0:
         raise HTTPException(
@@ -74,8 +71,8 @@ def update_topic(
 
 @topic_router.delete("/{topic_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_topic(topic_id: int, connection: Annotated[Connection, Depends(get_db)]):
-    query = "DELETE FROM topic WHERE id = :topic_id;"
-    result = connection.execute(text(query), {"topic_id": topic_id})
+    query = t"DELETE FROM topic WHERE id = {topic_id};"
+    result = connection.execute(tstring(query))
 
     if result.rowcount == 0:
         raise HTTPException(
