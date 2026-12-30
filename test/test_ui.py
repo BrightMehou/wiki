@@ -10,11 +10,8 @@ UI_DIR = Path(__file__).resolve().parent.parent / "src" / "ui"
 PAGE = {
     "id": 3,
     "title": "Les chats",
-    "pseudo": "ada",
-    "publication_date": "2026-01-02",
     "topic": "Art",
     "content": "# Bonjour",
-    "editor": "bob",
     "updated_at": "2026-02-03T10:00:00Z",
 }
 
@@ -27,10 +24,6 @@ def api(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 
     fake = MagicMock()
     fake.get_topics.return_value = [{"id": 1, "topic": "Art"}]
-    fake.get_users.return_value = [
-        {"id": 1, "pseudo": "ada", "email": "ada@example.com"},
-        {"id": 2, "pseudo": "bob", "email": "bob@example.com"},
-    ]
     fake.get_pages.return_value = [PAGE]
     fake.get_page.return_value = PAGE
     monkeypatch.setattr(resources, "get_client", lambda: fake)
@@ -95,37 +88,33 @@ def test_app_shows_api_errors(api: MagicMock, error: Exception, message: str) ->
 
 
 def test_home_sends_search(api: MagicMock) -> None:
-    app = open_page("pages/home.py")
+    app = open_page("views/home.py")
     app.text_input[0].set_value("chat").run()
 
     assert len(app.dataframe) == 1
-    api.get_pages.assert_called_with(topics=[], user="", search="chat")
+    api.get_pages.assert_called_with(topics=[], search="chat")
 
 
 def test_page_is_displayed(api: MagicMock) -> None:
-    app = open_page("pages/page.py", id="3")
+    app = open_page("views/page.py", id="3")
 
     api.get_page.assert_called_once_with(3)
     assert app.title[0].value == "Les chats"
-    assert app.caption[0].value == "Art · Auteur : ada · 02/01/2026"
-    assert app.caption[1].value == "Modifiée par bob le 03/02/2026"
+    assert app.caption[0].value == "Art · Modifiée le 03/02/2026"
     assert "# Bonjour" in [m.value for m in app.markdown]
 
 
 def test_page_without_optional_values(api: MagicMock) -> None:
     api.get_page.return_value = PAGE | {
         "topic": None,
-        "publication_date": None,
         "content": None,
-        "editor": None,
     }
-    app = open_page("pages/page.py", id="3")
+    app = open_page("views/page.py", id="3")
 
-    assert app.caption[0].value == "Sans thème · Auteur : ada"
-    assert len(app.caption) == 1
+    assert app.caption[0].value == "Sans thème · Modifiée le 03/02/2026"
 
 
-@pytest.mark.parametrize("name", ["pages/page.py", "pages/page_editor.py"])
+@pytest.mark.parametrize("name", ["views/page.py", "views/page_editor.py"])
 def test_invalid_id_shows_message(api: MagicMock, name: str) -> None:
     app = open_page(name, id="abc")
 
@@ -133,64 +122,51 @@ def test_invalid_id_shows_message(api: MagicMock, name: str) -> None:
 
 
 def test_delete_page(api: MagicMock, switch_page: MagicMock) -> None:
-    app = open_page("pages/page.py", id="3")
+    app = open_page("views/page.py", id="3")
     api.delete_page.assert_not_called()
     click(app, "Confirmer la suppression")
 
     api.delete_page.assert_called_once_with(3)
-    switch_page.assert_called_once_with("pages/home.py")
+    switch_page.assert_called_once_with("views/home.py")
 
 
 def test_edit_page_keeps_other_values(api: MagicMock, switch_page: MagicMock) -> None:
-    app = open_page("pages/page_editor.py", id="3")
+    app = open_page("views/page_editor.py", id="3")
     app.text_area[0].set_value("Nouveau").run()
-    app.selectbox[0].set_value(2).run()
     click(app, "Enregistrer")
 
     api.update_page.assert_called_once_with(
         3,
         {
             "title": "Les chats",
-            "editor_id": 2,
             "topic": "Art",
-            "publication_date": "2026-01-02",
             "content": "Nouveau",
         },
     )
-    switch_page.assert_called_once_with("pages/page.py", query_params={"id": "3"})
+    switch_page.assert_called_once_with("views/page.py", query_params={"id": "3"})
 
 
 def test_create_page(api: MagicMock, switch_page: MagicMock) -> None:
     api.create_page.return_value = 7
-    app = open_page("pages/page_editor.py")
+    app = open_page("views/page_editor.py")
     app.text_input[0].set_value("Titre").run()
-    app.selectbox[0].set_value(1).run()
     click(app, "Enregistrer")
 
     payload = api.create_page.call_args.args[0]
     assert payload["title"] == "Titre"
-    assert payload["user_id"] == 1
     assert payload["topic"] is None
-    switch_page.assert_called_once_with("pages/page.py", query_params={"id": "7"})
+    switch_page.assert_called_once_with("views/page.py", query_params={"id": "7"})
 
 
-def test_edit_page_requires_editor(api: MagicMock) -> None:
-    app = open_page("pages/page_editor.py", id="3")
+def test_create_page_requires_title(api: MagicMock) -> None:
+    app = open_page("views/page_editor.py")
     click(app, "Enregistrer")
 
-    assert "obligatoires" in app.error[0].value
-    api.update_page.assert_not_called()
-
-
-def test_create_page_requires_title_and_author(api: MagicMock) -> None:
-    app = open_page("pages/page_editor.py")
-    click(app, "Enregistrer")
-
-    assert "obligatoires" in app.error[0].value
+    assert "obligatoire" in app.error[0].value
     api.create_page.assert_not_called()
 
 
-def test_admin_is_displayed(api: MagicMock) -> None:
-    app = open_page("pages/admin.py")
+def test_topics_are_displayed(api: MagicMock) -> None:
+    app = open_page("views/topics.py")
 
-    assert len(app.dataframe) == 2
+    assert len(app.dataframe) == 1

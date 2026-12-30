@@ -9,13 +9,13 @@ Merci de votre patience !
 ## Structure du projet
 
 ```
-├── .github/workflows/     # CI : tests Python et build Docker
+├── .github/workflows/     # CI : build Docker
 ├── src/
-│   ├── api/               # FastAPI, persistance SQLite
-│   ├── db/                # Utilitaire db
-│   └── ui/                # Streamlit (accueil + pages)
-├── tests/                 # Tests API, base de données et UI
-├── docker-compose.yaml
+│   ├── api/               # FastAPI
+│   ├── db/                # Connexion et tables PostgreSQL
+│   └── ui/                # Streamlit (accueil + écrans)
+├── test/                  # Tests API, base de données et UI
+├── docker-compose.yml
 ├── Dockerfile
 └── pyproject.toml         # Dépendances (uv) et configuration Ruff
 ```

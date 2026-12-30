@@ -7,7 +7,7 @@ from pytest_mock import MockerFixture
 def test_root_endpoint(client: TestClient) -> None:
     response = client.get("/")
     assert response.status_code == 200
-    assert response.json() == {"msg": "API de la médiathèque opérationnelle."}
+    assert response.json() == {"msg": "API du wiki opérationnelle."}
 
 
 def test_health_check_success(client: TestClient, mock_db_conn: MagicMock) -> None:

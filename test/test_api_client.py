@@ -23,31 +23,18 @@ def make_client(
 def test_get_pages_sends_filters() -> None:
     client, requests = make_client(httpx2.Response(200, json=[{"id": 1}]))
 
-    assert client.get_pages(topics=["Art", "Histoire"], user="bob") == [{"id": 1}]
+    assert client.get_pages(topics=["Art", "Histoire"], search="chat") == [{"id": 1}]
     assert requests[0].url.path == "/page/"
     assert requests[0].url.params.get_list("topics") == ["Art", "Histoire"]
-    assert requests[0].url.params["user"] == "bob"
+    assert requests[0].url.params["search"] == "chat"
 
 
 def test_get_pages_omits_empty_filters() -> None:
     client, requests = make_client(httpx2.Response(200, json=[]))
 
-    client.get_pages(topics=[], user="")
+    client.get_pages(topics=[], search="")
 
     assert not requests[0].url.params
-
-
-def test_create_user_sends_password_and_returns_id() -> None:
-    client, requests = make_client(httpx2.Response(201, json={"id": 7}))
-    user = {
-        "pseudo": "ada",
-        "email": "ada@example.com",
-        "password": "secret",
-    }
-
-    assert client.create_user(**user) == 7
-    assert requests[0].method == "POST"
-    assert json.loads(requests[0].content) == user
 
 
 def test_update_topic_accepts_empty_response() -> None:

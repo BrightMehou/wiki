@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 
-def test_topic_crud(client: TestClient):
+def test_topic_crud(database: None, client: TestClient):
     """Teste le cycle complet de vie d'un topic."""
     # CREATE
     response = client.post(

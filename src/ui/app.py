@@ -12,10 +12,10 @@ st.set_page_config(page_title="Wiki", page_icon="📚", layout="wide")
 
 nav = st.navigation(
     [
-        st.Page("pages/home.py", title="Wiki", icon="📚", default=True),
-        st.Page("pages/page.py", title="Page", visibility="hidden"),
-        st.Page("pages/page_editor.py", title="Éditeur", visibility="hidden"),
-        st.Page("pages/admin.py", title="Administration", icon="⚙️"),
+        st.Page("views/home.py", title="Wiki", icon="📚", default=True),
+        st.Page("views/page.py", title="Page", visibility="hidden"),
+        st.Page("views/page_editor.py", title="Éditeur", visibility="hidden"),
+        st.Page("views/topics.py", title="Thèmes", icon="🏷️"),
     ]
 )
 

@@ -25,14 +25,11 @@ class WikiClient:
     def get_pages(
         self,
         topics: list[str] | None = None,
-        user: str | None = None,
         search: str | None = None,
     ) -> list[dict]:
         params: dict[str, Any] = {}
         if topics:
             params["topics"] = topics
-        if user:
-            params["user"] = user
         if search:
             params["search"] = search
         return self._request("GET", "/page/", params=params).json()
@@ -58,34 +55,3 @@ class WikiClient:
 
     def update_topic(self, topic_id: int, topic: str) -> None:
         self._request("PUT", f"/topic/{topic_id}", json={"topic": topic})
-
-    # Utilisateurs
-    def get_users(self) -> list[dict]:
-        return self._request("GET", "/user/").json()
-
-    def create_user(
-        self,
-        *,
-        pseudo: str,
-        email: str,
-        password: str,
-    ) -> int:
-        payload = {
-            "pseudo": pseudo,
-            "email": email,
-            "password": password,
-        }
-        return self._request("POST", "/user/", json=payload).json()["id"]
-
-    def update_user(
-        self,
-        user_id: int,
-        *,
-        pseudo: str,
-        email: str,
-    ) -> None:
-        payload = {
-            "pseudo": pseudo,
-            "email": email,
-        }
-        self._request("PUT", f"/user/{user_id}", json=payload)

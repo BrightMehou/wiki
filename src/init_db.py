@@ -1,5 +1,7 @@
+"""Remet la base à zéro avec des données de démo, à chaque démarrage."""
+
 import logging
-import random
+from datetime import UTC
 from pathlib import Path
 
 from faker import Faker
@@ -13,8 +15,7 @@ logger = logging.getLogger(__name__)
 fake = Faker("fr_FR")
 Faker.seed(42)
 
-BASE_DIR = Path(__file__).resolve().parent
-SQL_FILE = BASE_DIR.parent / "src" / "db" / "create_table.sql"
+SQL_FILE = Path(__file__).resolve().parent / "db" / "create_table.sql"
 
 TOPICS = [
     "Art",
@@ -39,11 +40,21 @@ TOPICS = [
     "Vie quotidienne",
 ]
 
+WELCOME_TITLE = "Bienvenue"
+WELCOME_CONTENT = """\
+Voici votre wiki personnel. Le contenu des pages s'écrit en **Markdown** :
+
+- une liste
+- du **gras** et de l'*italique*
+- un [lien](https://fr.wikipedia.org/wiki/Markdown)
+
+Vous pouvez modifier ou supprimer cette page.
+"""
+
 
 def create_tables(connection: Connection) -> None:
     logger.info("Creating tables...")
-    sql_text = SQL_FILE.read_text(encoding="utf-8")
-    connection.exec_driver_sql(sql_text)
+    connection.exec_driver_sql(SQL_FILE.read_text(encoding="utf-8"))
 
 
 def truncate_tables(connection: Connection) -> None:
@@ -51,111 +62,54 @@ def truncate_tables(connection: Connection) -> None:
     connection.execute(
         text(
             """
-            TRUNCATE TABLE page, users, topic
+            TRUNCATE TABLE page, topic
             RESTART IDENTITY CASCADE
             """
         )
     )
 
 
-def seed_topics(connection: Connection) -> list[int]:
-    logger.info("Inserting topics...")
+def generate_pages(count: int = 200) -> list[dict]:
+    """Fausses pages, modifiées à des dates étalées sur les deux dernières années."""
+    pages = []
+    for _ in range(count):
+        points = "\n".join(f"- {fake.sentence()}" for _ in range(3))
+        pages.append(
+            {
+                "title": fake.sentence(nb_words=4).rstrip("."),
+                "topic": fake.random_element([*TOPICS, None]),
+                "content": f"## {fake.sentence()}\n\n{fake.paragraph()}\n\n{points}",
+                "date": fake.date_time_between("-2y", "-1d", tzinfo=UTC),
+            }
+        )
+    return pages
+
+
+def seed(connection: Connection) -> None:
+    logger.info("Inserting topics and pages...")
 
     connection.execute(
         text("INSERT INTO topic (topic) VALUES (:topic)"),
         [{"topic": topic} for topic in TOPICS],
     )
-
-    return [
-        row.id for row in connection.execute(text("SELECT id FROM topic ORDER BY id"))
-    ]
-
-
-def generate_users(count: int = 30) -> list[dict[str, str]]:
-    return [
-        {
-            "pseudo": fake.user_name(),
-            "email": fake.unique.email(),
-            "password": fake.password(),
-        }
-        for _ in range(count)
-    ]
-
-
-def seed_users(connection: Connection, count: int = 30) -> list[int]:
-    logger.info("Inserting users...")
-
     connection.execute(
         text(
             """
-            INSERT INTO users (
-                pseudo,
-                email,
-                password
-            )
+            INSERT INTO page (title, content, topic_id, created_at, updated_at)
             VALUES (
-                :pseudo,
-                :email,
-                :password
-            )
-            """
-        ),
-        generate_users(count),
-    )
-
-    return [
-        row.id for row in connection.execute(text("SELECT id FROM users ORDER BY id"))
-    ]
-
-
-def generate_pages(
-    user_ids: list[int],
-    topic_ids: list[int],
-    count: int = 1000,
-) -> list[dict]:
-    return [
-        {
-            "user_id": random.choice(user_ids),
-            "title": fake.sentence(),
-            "publication_date": fake.date_between(
-                start_date="-10y",
-                end_date="today",
-            ),
-            "content": fake.text(),
-            "topic_id": random.choice(topic_ids),
-        }
-        for _ in range(count)
-    ]
-
-
-def seed_pages(
-    connection: Connection,
-    user_ids: list[int],
-    topic_ids: list[int],
-    count: int = 1000,
-) -> None:
-    logger.info("Inserting pages...")
-
-    connection.execute(
-        text(
-            """
-            INSERT INTO page (
-                user_id,
-                title,
-                publication_date,
-                content,
-                topic_id
-            )
-            VALUES (
-                :user_id,
                 :title,
-                :publication_date,
                 :content,
-                :topic_id
+                (SELECT id FROM topic WHERE topic = :topic),
+                :date,
+                :date
             )
             """
         ),
-        generate_pages(user_ids, topic_ids, count),
+        generate_pages(),
+    )
+    connection.execute(
+        text("INSERT INTO page (title, content) VALUES (:title, :content)"),
+        {"title": WELCOME_TITLE, "content": WELCOME_CONTENT},
     )
 
 
@@ -165,15 +119,7 @@ def initialize_database() -> None:
     with engine.begin() as connection:
         create_tables(connection)
         truncate_tables(connection)
-
-        topic_ids = seed_topics(connection)
-        user_ids = seed_users(connection)
-
-        seed_pages(
-            connection,
-            user_ids=user_ids,
-            topic_ids=topic_ids,
-        )
+        seed(connection)
 
     logger.info("DB initialization completed successfully.")
 

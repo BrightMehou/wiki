@@ -7,7 +7,6 @@ from sqlalchemy.engine import Connection
 
 from src.api.page import page_router
 from src.api.topic import topic_router
-from src.api.user import user_router
 from src.db.connection import get_db
 
 logger = logging.getLogger(__name__)
@@ -20,12 +19,11 @@ app = FastAPI(
 
 app.include_router(page_router)
 app.include_router(topic_router)
-app.include_router(user_router)
 
 
 @app.get("/")
 async def root() -> dict[str, str]:
-    return {"msg": "API de la médiathèque opérationnelle."}
+    return {"msg": "API du wiki opérationnelle."}
 
 
 @app.get("/health")
