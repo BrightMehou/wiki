@@ -23,14 +23,31 @@ class WikiClient:
 
     # Pages
     def get_pages(
-        self, topics: list[str] | None = None, user: str | None = None
+        self,
+        topics: list[str] | None = None,
+        user: str | None = None,
+        search: str | None = None,
     ) -> list[dict]:
         params: dict[str, Any] = {}
         if topics:
             params["topics"] = topics
         if user:
             params["user"] = user
+        if search:
+            params["search"] = search
         return self._request("GET", "/page/", params=params).json()
+
+    def get_page(self, page_id: int) -> dict:
+        return self._request("GET", f"/page/{page_id}").json()
+
+    def create_page(self, page: dict[str, Any]) -> int:
+        return self._request("POST", "/page/", json=page).json()["id"]
+
+    def update_page(self, page_id: int, page: dict[str, Any]) -> None:
+        self._request("PUT", f"/page/{page_id}", json=page)
+
+    def delete_page(self, page_id: int) -> None:
+        self._request("DELETE", f"/page/{page_id}")
 
     # Thèmes
     def get_topics(self) -> list[dict]:
@@ -49,15 +66,11 @@ class WikiClient:
     def create_user(
         self,
         *,
-        first_name: str,
-        last_name: str,
         pseudo: str,
         email: str,
         password: str,
     ) -> int:
         payload = {
-            "first_name": first_name,
-            "last_name": last_name,
             "pseudo": pseudo,
             "email": email,
             "password": password,
@@ -68,14 +81,10 @@ class WikiClient:
         self,
         user_id: int,
         *,
-        first_name: str,
-        last_name: str,
         pseudo: str,
         email: str,
     ) -> None:
         payload = {
-            "first_name": first_name,
-            "last_name": last_name,
             "pseudo": pseudo,
             "email": email,
         }

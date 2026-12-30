@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
 from sqlalchemy import text, tstring
 from sqlalchemy.engine import Connection
 
@@ -9,22 +9,22 @@ from src.db.connection import get_db
 
 
 class UserBase(BaseModel):
-    first_name: str | None = None
-    last_name: str | None = None
-    pseudo: str
-    email: str
+    pseudo: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    email: EmailStr
 
 
 class UserCreate(UserBase):
-    password: str
+    password: str = Field(min_length=8)
 
 
 class UserUpdate(UserBase):
     pass
 
 
-class UserOut(UserBase):
+class UserOut(BaseModel):
     id: int
+    pseudo: str
+    email: str
 
 
 user_router = APIRouter(prefix="/user", tags=["user"])
@@ -32,16 +32,14 @@ user_router = APIRouter(prefix="/user", tags=["user"])
 
 @user_router.get("/", response_model=list[UserOut])
 def get_users(connection: Annotated[Connection, Depends(get_db)]):
-    query = (
-        "SELECT id, first_name, last_name, pseudo, email FROM users ORDER BY last_name;"
-    )
+    query = "SELECT id, pseudo, email FROM users ORDER BY pseudo;"
     result = connection.execute(text(query))
     return result.mappings().all()
 
 
 @user_router.get("/{user_id}", response_model=UserOut)
 def get_user(user_id: int, connection: Annotated[Connection, Depends(get_db)]):
-    query = t"SELECT id, first_name, last_name, pseudo, email FROM users WHERE id = {user_id};"
+    query = t"SELECT id, pseudo, email FROM users WHERE id = {user_id};"
     result = connection.execute(tstring(query))
     row = result.mappings().first()
 
@@ -60,8 +58,8 @@ def get_user(user_id: int, connection: Annotated[Connection, Depends(get_db)]):
 )
 def create_user(user: UserCreate, connection: Annotated[Connection, Depends(get_db)]):
     query = t"""
-    INSERT INTO users (first_name, last_name, pseudo, email, password)
-    VALUES ({user.first_name}, {user.last_name}, {user.pseudo}, {user.email}, {user.password}) RETURNING id;
+    INSERT INTO users (pseudo, email, password)
+    VALUES ({user.pseudo}, {user.email}, {user.password}) RETURNING id;
     """
     result = connection.execute(tstring(query))
     connection.commit()
@@ -79,9 +77,7 @@ def update_user(
 ):
     query = t"""
     UPDATE users
-    SET first_name = {user.first_name},
-        last_name = {user.last_name},
-        pseudo = {user.pseudo},
+    SET pseudo = {user.pseudo},
         email = {user.email}
     WHERE id = {user_id};
     """

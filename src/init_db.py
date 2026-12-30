@@ -74,8 +74,6 @@ def seed_topics(connection: Connection) -> list[int]:
 def generate_users(count: int = 30) -> list[dict[str, str]]:
     return [
         {
-            "first_name": fake.first_name(),
-            "last_name": fake.last_name(),
             "pseudo": fake.user_name(),
             "email": fake.unique.email(),
             "password": fake.password(),
@@ -91,15 +89,11 @@ def seed_users(connection: Connection, count: int = 30) -> list[int]:
         text(
             """
             INSERT INTO users (
-                first_name,
-                last_name,
                 pseudo,
                 email,
                 password
             )
             VALUES (
-                :first_name,
-                :last_name,
                 :pseudo,
                 :email,
                 :password

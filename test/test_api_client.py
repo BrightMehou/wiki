@@ -40,8 +40,6 @@ def test_get_pages_omits_empty_filters() -> None:
 def test_create_user_sends_password_and_returns_id() -> None:
     client, requests = make_client(httpx2.Response(201, json={"id": 7}))
     user = {
-        "first_name": "Ada",
-        "last_name": "Lovelace",
         "pseudo": "ada",
         "email": "ada@example.com",
         "password": "secret",

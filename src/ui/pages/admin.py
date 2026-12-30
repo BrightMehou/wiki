@@ -1,9 +1,9 @@
 import logging
 
+import httpx2
 import streamlit as st
-from resources import get_client, load_topics
+from resources import get_client, load_topics, show_api_error
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 client = get_client()
@@ -13,7 +13,11 @@ client = get_client()
 def create_topic() -> None:
     new_topic = st.text_input("Thème")
     if st.button("Ajouter"):
-        topic_id = client.create_topic(new_topic)
+        try:
+            topic_id = client.create_topic(new_topic)
+        except httpx2.HTTPError as exc:
+            show_api_error(exc)
+            return
         logger.info("Création du thème %s réussie", topic_id)
         load_topics.clear()
         st.rerun()
@@ -21,100 +25,85 @@ def create_topic() -> None:
 
 @st.dialog("Ajouter un utilisateur")
 def create_user() -> None:
-    new_first_name = st.text_input("Prénom")
-    new_last_name = st.text_input("Nom")
-    new_pseudo = st.text_input("pseudoe")
+    new_pseudo = st.text_input("Pseudo")
     new_email = st.text_input("Email")
     new_password = st.text_input("Mot de passe", type="password")
     if st.button("Ajouter"):
-        user_id = client.create_user(
-            first_name=new_first_name,
-            last_name=new_last_name,
-            pseudo=new_pseudo,
-            email=new_email,
-            password=new_password,
-        )
+        try:
+            user_id = client.create_user(
+                pseudo=new_pseudo, email=new_email, password=new_password
+            )
+        except httpx2.HTTPError as exc:
+            show_api_error(exc)
+            return
         logger.info("Création de l'utilisateur %s réussie", user_id)
         st.rerun()
 
 
-st.set_page_config(page_title="Wiki - Admin", page_icon="⚙️", layout="wide")
 st.title("⚙️ Administration du Wiki")
 
 topic, user = st.tabs(["Thèmes", "Utilisateurs"])
 with topic:
     st.subheader("Gestion des thèmes")
-    try:
-        if st.button("Ajouter un thème"):
-            create_topic()
+    if st.button("Ajouter un thème"):
+        create_topic()
 
-        topics = load_topics()
-        event = st.dataframe(
-            topics,
-            on_select="rerun",
-            selection_mode="single-row",
-            column_order=("topic",),
-        )
+    topics = load_topics()
+    event = st.dataframe(
+        topics,
+        on_select="rerun",
+        selection_mode="single-row",
+        column_order=("topic",),
+    )
 
-        row = event.selection.rows
-        if row:
-            selected_index = row[0]
-            record = topics[selected_index]
+    row = event.selection.rows
+    if row:
+        selected_index = row[0]
+        record = topics[selected_index]
 
-            with st.form("Modifier le thème"):
-                new_topic = st.text_input("Thème", value=record["topic"])
-                submitted = st.form_submit_button("Modifier")
+        with st.form("Modifier le thème"):
+            new_topic = st.text_input("Thème", value=record["topic"])
+            submitted = st.form_submit_button("Modifier")
 
-                if submitted:
-                    with st.spinner("Modification en cours..."):
-                        client.update_topic(record["id"], new_topic)
-                        logger.info("Modification du thème %s réussie", record["id"])
-                        load_topics.clear()
-                        st.rerun()
+            if submitted:
+                with st.spinner("Modification en cours..."):
+                    client.update_topic(record["id"], new_topic)
+                    logger.info("Modification du thème %s réussie", record["id"])
+                    load_topics.clear()
+                    st.rerun()
 
-    except Exception as e:
-        logger.exception("Erreur: %s")
-        st.error(f"Erreur: {e}")
 
 with user:
     st.subheader("Gestion des utilisateurs")
-    try:
-        if st.button("Ajouter un utilisateur"):
-            create_user()
+    if st.button("Ajouter un utilisateur"):
+        create_user()
 
-        users = client.get_users()
-        event = st.dataframe(
-            users,
-            on_select="rerun",
-            selection_mode="single-row",
-            column_order=("first_name", "last_name", "pseudo", "email"),
-        )
+    users = client.get_users()
+    event = st.dataframe(
+        users,
+        on_select="rerun",
+        selection_mode="single-row",
+        column_order=("pseudo", "email"),
+    )
 
-        row = event.selection.rows
-        if row:
-            selected_index = row[0]
-            record = users[selected_index]
+    row = event.selection.rows
+    if row:
+        selected_index = row[0]
+        record = users[selected_index]
 
-            with st.form("Modifier l'utilisateur"):
-                new_first_name = st.text_input("Prénom", value=record["first_name"])
-                new_last_name = st.text_input("Nom", value=record["last_name"])
-                new_pseudo = st.text_input("pseudoe", value=record["pseudo"])
-                new_email = st.text_input("Email", value=record["email"])
-                submitted = st.form_submit_button("Modifier")
+        with st.form("Modifier l'utilisateur"):
+            new_pseudo = st.text_input("Pseudo", value=record["pseudo"])
+            new_email = st.text_input("Email", value=record["email"])
+            submitted = st.form_submit_button("Modifier")
 
-                if submitted:
-                    with st.spinner("Modification en cours..."):
-                        client.update_user(
-                            record["id"],
-                            first_name=new_first_name,
-                            last_name=new_last_name,
-                            pseudo=new_pseudo,
-                            email=new_email,
-                        )
-                        logger.info(
-                            "Modification de l'utilisateur %s réussie", record["id"]
-                        )
-                        st.rerun()
-    except Exception as e:
-        logger.exception("Erreur: %s")
-        st.error(f"Erreur: {e}")
+            if submitted:
+                with st.spinner("Modification en cours..."):
+                    client.update_user(
+                        record["id"],
+                        pseudo=new_pseudo,
+                        email=new_email,
+                    )
+                    logger.info(
+                        "Modification de l'utilisateur %s réussie", record["id"]
+                    )
+                    st.rerun()

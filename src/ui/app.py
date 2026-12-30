@@ -1,21 +1,25 @@
+"""Point d'entrée du wiki : menu et gestion des erreurs de l'API."""
+
+import logging
+
+import httpx2
 import streamlit as st
-from resources import get_client, load_topics
+from resources import show_api_error
+
+logging.basicConfig(level=logging.INFO)
 
 st.set_page_config(page_title="Wiki", page_icon="📚", layout="wide")
-st.title("📚 Wiki")
+
+nav = st.navigation(
+    [
+        st.Page("pages/home.py", title="Wiki", icon="📚", default=True),
+        st.Page("pages/page.py", title="Page", visibility="hidden"),
+        st.Page("pages/page_editor.py", title="Éditeur", visibility="hidden"),
+        st.Page("pages/admin.py", title="Administration", icon="⚙️"),
+    ]
+)
 
 try:
-    topics = load_topics()
-
-    topic_selectionnes = st.multiselect(
-        "Choisissez un thème :",
-        options=[t["topic"] for t in topics],
-    )
-
-    user = st.text_input("Auteur (pseudoe)")
-
-    pages = get_client().get_pages(topics=topic_selectionnes, user=user)
-    st.dataframe(pages)
-
-except Exception as e:
-    st.error(f"Erreur: {e}")
+    nav.run()
+except httpx2.HTTPError as exc:
+    show_api_error(exc)

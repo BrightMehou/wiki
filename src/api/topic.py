@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text, tstring
 from sqlalchemy.engine import Connection
 
@@ -9,7 +9,9 @@ from src.db.connection import get_db
 
 
 class TopicBase(BaseModel):
-    topic: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    topic: str = Field(min_length=1)
 
 
 class TopicCreate(TopicBase):
@@ -20,8 +22,9 @@ class TopicUpdate(TopicBase):
     pass
 
 
-class TopicOut(TopicBase):
+class TopicOut(BaseModel):
     id: int
+    topic: str
 
 
 topic_router = APIRouter(prefix="/topic", tags=["topic"])

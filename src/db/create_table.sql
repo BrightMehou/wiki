@@ -18,8 +18,6 @@ CREATE TABLE IF NOT EXISTS users (
     created_at timestamptz NOT NULL DEFAULT NOW(),
     updated_at timestamptz NOT NULL DEFAULT NOW(),
     deleted_at timestamptz,
-    first_name text,
-    last_name text,
     pseudo text NOT NULL,
     email text NOT NULL UNIQUE,
     password text NOT NULL
@@ -38,7 +36,8 @@ CREATE TABLE IF NOT EXISTS page (
     created_at timestamptz NOT NULL DEFAULT NOW(),
     updated_at timestamptz NOT NULL DEFAULT NOW(),
     deleted_at timestamptz,
-    user_id integer REFERENCES users(id) NOT NULL,
+    user_id integer REFERENCES users(id) NOT NULL, -- auteur
+    editor_id integer REFERENCES users(id), -- dernier éditeur, NULL si jamais modifiée
     title text NOT NULL,
     publication_date date,
     content text,
