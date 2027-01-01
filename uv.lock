@@ -65,11 +65,11 @@ wheels = [
 
 [[package]]
 name = "attrs"
-version = "26.1.0"
+version = "26.2.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/9a/8e/82a0fe20a541c03148528be8cac2408564a6c9a0cc7e9171802bc1d26985/attrs-26.1.0.tar.gz", hash = "sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32", size = 952055, upload-time = "2026-03-19T14:22:25.026Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/66/87/815d4a9039fe91f01dfdc85910dd6abf5ff54b2c31b81b90f7f68c8a0566/attrs-26.2.0.tar.gz", hash = "sha256:6e19876ece1d8bd5020d0b66478b4142e1e24ba33a98e56124f3fec104b5fcb2", size = 1028795, upload-time = "2026-12-31T16:03:05.922Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl", hash = "sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309", size = 67548, upload-time = "2026-03-19T14:22:23.645Z" },
+    { url = "https://files.pythonhosted.org/packages/92/bc/6d77147126e7a81d55e070bd81afc89fdfaf515864afa20c1c63c4b9188b/attrs-26.2.0-py3-none-any.whl", hash = "sha256:8ce5fc34601b12750c76ec11f80e940ae90a292b2f881d7f20a2a5a7a6a5f410", size = 70706, upload-time = "2026-12-31T16:03:04.67Z" },
 ]
 
 [[package]]
@@ -256,7 +256,7 @@ wheels = [
 
 [[package]]
 name = "fastapi"
-version = "0.170.7"
+version = "0.170.9"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -267,9 +267,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c3/31/de524802da09362eaabda1399df94193a42a979301bd19b5ecf011fc65e7/fastapi-0.170.7.tar.gz", hash = "sha256:c11e6777b6a4ea8ce7e5b0c7d726f1a4094a6338dd8199f541639053e8f69f93", size = 585094, upload-time = "2026-12-30T16:14:00.16Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/15/69/e6b2e1334dc6cf898c838d34fe7191fbefc0c06873385d8ef9f7ce3f314d/fastapi-0.170.9.tar.gz", hash = "sha256:c1297aecff12d940a4aa9f0ca5225718f728dc5dea6302b6e2a9b09d72ea7ad7", size = 585323, upload-time = "2026-12-31T15:00:26.914Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c9/25/edf585380b12fd195321edb9eac009230d1e4d16d5f6e3639b2daa2ba10c/fastapi-0.170.7-py3-none-any.whl", hash = "sha256:f1dc81b39834fb15d65d8dd1f3c78f628f776c165d7a9ac234c95a9b2ad86e06", size = 171082, upload-time = "2026-12-30T16:13:58.782Z" },
+    { url = "https://files.pythonhosted.org/packages/04/da/82074fce093bdd2c73fcc701647c237950ed0cf447edb42feff6f4def3d5/fastapi-0.170.9-py3-none-any.whl", hash = "sha256:b2bf329442b4689cc48d9f9661fb233836406e737cba69be08b014ed57e137ec", size = 171227, upload-time = "2026-12-31T15:00:24.955Z" },
 ]
 
 [package.optional-dependencies]
@@ -1260,7 +1260,7 @@ wheels = [
 
 [[package]]
 name = "pydantic-settings"
-version = "2.16.4"
+version = "2.17.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
@@ -1268,9 +1268,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5b/4f/bc9ffaa137ad0f0b0391632531e089cb0a6cfc879d7ef3185cfc00af60ab/pydantic_settings-2.16.4.tar.gz", hash = "sha256:673acf91cd87e608bdebb9fe45796ba643714357299f9484642d5601b145b508", size = 318325, upload-time = "2026-12-03T10:49:00.357Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fc/c8/fa4e2265932ffd0d303b662052583d22ef09c27cddb17bbd522e189700e1/pydantic_settings-2.17.0.tar.gz", hash = "sha256:dacbf915aaeb94155d9956269ccb9fce3b755905a67101f90aa4f56904d167c9", size = 345896, upload-time = "2027-01-01T17:09:39.167Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d3/35/b4540541f66c9bd9508e44e1147af2032a43bed1f279a696c22dfa4e0e4e/pydantic_settings-2.16.4-py3-none-any.whl", hash = "sha256:4847e7bee4579e8cc3c74beb22e462807270811e6aaadb4d07271a481e9daa75", size = 85055, upload-time = "2026-12-03T10:48:59.138Z" },
+    { url = "https://files.pythonhosted.org/packages/6a/0b/68db489df72df2c69d5b47aa295578b5892b1aa23384d1266b30ff96498c/pydantic_settings-2.17.0-py3-none-any.whl", hash = "sha256:442b2ec7795f85901d70c3fcea47a9a0abb3627995723af9372010cbc2fa4499", size = 92872, upload-time = "2027-01-01T17:09:37.597Z" },
 ]
 
 [[package]]
@@ -1760,7 +1760,7 @@ wheels = [
 
 [[package]]
 name = "typer"
-version = "0.34.0"
+version = "0.35.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -1769,9 +1769,9 @@ dependencies = [
     { name = "rich" },
     { name = "shellingham" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f3/46/5ead6e38b6db53bc6624babc33d599a1823e2f8176bc65bac179a91d0130/typer-0.34.0.tar.gz", hash = "sha256:61cb083a192423e053bdf341f0d52b65112bf057681fffec5874fc4a301d19b9", size = 218644, upload-time = "2026-12-30T18:08:26.943Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0e/4e/d076a521b10ef43deaaeb1ad9a8e43e426bfe5d1afe7d9034d2803ee647d/typer-0.35.0.tar.gz", hash = "sha256:05d30e1894cb77b5df7f29c62daa427e9135d4e926e836eac1a50fca8cb915d1", size = 221285, upload-time = "2026-12-31T00:30:48.136Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f9/aa/b6e0a8ca043ccafae2ec246d2dcc792c841ebfd3d724ce405cce590f232e/typer-0.34.0-py3-none-any.whl", hash = "sha256:68f2838437a9b34d51124d1959c34980bb04f7bd572741a870f400cf57437188", size = 126141, upload-time = "2026-12-30T18:08:25.691Z" },
+    { url = "https://files.pythonhosted.org/packages/44/b5/7049c6c34a47875a6d5860ed395a4750f1ca8bbacb9b95b9eb1cc184e236/typer-0.35.0-py3-none-any.whl", hash = "sha256:4c7dfb45d9c21c77873d92bbe2f43d0f13d32a5ecfe4c4ba9fa54c287ecd640e", size = 127352, upload-time = "2026-12-31T00:30:46.599Z" },
 ]
 
 [[package]]
