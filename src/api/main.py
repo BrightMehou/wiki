@@ -5,6 +5,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
+from src.api.image import image_router
 from src.api.page import page_router
 from src.api.topic import topic_router
 from src.db.connection import get_db
@@ -18,6 +19,7 @@ app = FastAPI(
 )
 
 app.include_router(page_router)
+app.include_router(image_router)
 app.include_router(topic_router)
 
 

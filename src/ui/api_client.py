@@ -37,6 +37,9 @@ class WikiClient:
     def get_page(self, page_id: int) -> dict:
         return self._request("GET", f"/page/{page_id}").json()
 
+    def get_page_image(self, page_id: int) -> bytes:
+        return self._request("GET", f"/page/{page_id}/image").content
+
     def create_page(self, page: dict[str, Any]) -> int:
         return self._request("POST", "/page/", json=page).json()["id"]
 

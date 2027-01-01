@@ -1,19 +1,28 @@
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import httpx2
 import pytest
 import streamlit as st
+from PIL import Image
 from streamlit.testing.v1 import AppTest
 
 UI_DIR = Path(__file__).resolve().parent.parent / "src" / "ui"
 PAGE = {
     "id": 3,
     "title": "Les chats",
-    "topic": "Art",
+    "topics": ["Art", "Histoire"],
     "content": "# Bonjour",
+    "created_at": "2026-01-15T10:00:00Z",
     "updated_at": "2026-02-03T10:00:00Z",
 }
+
+
+def make_png() -> bytes:
+    buffer = BytesIO()
+    Image.new("RGB", (8, 3)).save(buffer, format="PNG")
+    return buffer.getvalue()
 
 
 @pytest.fixture
@@ -23,9 +32,13 @@ def api(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     import resources
 
     fake = MagicMock()
-    fake.get_topics.return_value = [{"id": 1, "topic": "Art"}]
+    fake.get_topics.return_value = [
+        {"id": 1, "topic": "Art"},
+        {"id": 2, "topic": "Sciences"},
+    ]
     fake.get_pages.return_value = [PAGE]
     fake.get_page.return_value = PAGE
+    fake.get_page_image.return_value = make_png()
     monkeypatch.setattr(resources, "get_client", lambda: fake)
     resources.load_topics.clear()
     return fake
@@ -99,19 +112,32 @@ def test_page_is_displayed(api: MagicMock) -> None:
     app = open_page("views/page.py", id="3")
 
     api.get_page.assert_called_once_with(3)
+    api.get_page_image.assert_called_once_with(3)
+    assert len(app.get("image")) == 1
     assert app.title[0].value == "Les chats"
-    assert app.caption[0].value == "Art · Modifiée le 03/02/2026"
+    assert [t.value for t in app.text] == ["15/01/2026", "03/02/2026"]
+    badges = " ".join(m.value for m in app.markdown)
+    assert "Art" in badges and "Histoire" in badges
+    assert "# Bonjour" in [m.value for m in app.markdown]
+
+
+def test_page_is_displayed_without_image(api: MagicMock) -> None:
+    api.get_page_image.side_effect = httpx2.ConnectError("refusé")
+    app = open_page("views/page.py", id="3")
+
+    assert len(app.get("image")) == 0
+    assert app.title[0].value == "Les chats"
     assert "# Bonjour" in [m.value for m in app.markdown]
 
 
 def test_page_without_optional_values(api: MagicMock) -> None:
     api.get_page.return_value = PAGE | {
-        "topic": None,
+        "topics": [],
         "content": None,
     }
     app = open_page("views/page.py", id="3")
 
-    assert app.caption[0].value == "Sans thème · Modifiée le 03/02/2026"
+    assert any("Sans thème" in m.value for m in app.markdown)
 
 
 @pytest.mark.parametrize("name", ["views/page.py", "views/page_editor.py"])
@@ -139,7 +165,7 @@ def test_edit_page_keeps_other_values(api: MagicMock, switch_page: MagicMock) ->
         3,
         {
             "title": "Les chats",
-            "topic": "Art",
+            "topics": ["Art", "Histoire"],
             "content": "Nouveau",
         },
     )
@@ -150,12 +176,21 @@ def test_create_page(api: MagicMock, switch_page: MagicMock) -> None:
     api.create_page.return_value = 7
     app = open_page("views/page_editor.py")
     app.text_input[0].set_value("Titre").run()
+    app.multiselect[0].set_value(["Art", "Sciences"]).run()
     click(app, "Enregistrer")
 
     payload = api.create_page.call_args.args[0]
     assert payload["title"] == "Titre"
-    assert payload["topic"] is None
+    assert payload["topics"] == ["Art", "Sciences"]
     switch_page.assert_called_once_with("views/page.py", query_params={"id": "7"})
+
+
+def test_create_page_without_topic(api: MagicMock, switch_page: MagicMock) -> None:
+    app = open_page("views/page_editor.py")
+    app.text_input[0].set_value("Titre").run()
+    click(app, "Enregistrer")
+
+    assert api.create_page.call_args.args[0]["topics"] == []
 
 
 def test_create_page_requires_title(api: MagicMock) -> None:

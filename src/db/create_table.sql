@@ -10,9 +10,16 @@ CREATE TABLE IF NOT EXISTS page (
     created_at timestamptz NOT NULL DEFAULT NOW(),
     updated_at timestamptz NOT NULL DEFAULT NOW(),
     title text NOT NULL,
-    content text,
-    topic_id integer REFERENCES topic(id)
+    content text
 );
+
+CREATE TABLE IF NOT EXISTS page_topic (
+    page_id integer NOT NULL REFERENCES page(id) ON DELETE CASCADE,
+    topic_id integer NOT NULL REFERENCES topic(id),
+    PRIMARY KEY (page_id, topic_id)
+);
+
+CREATE INDEX IF NOT EXISTS page_topic_topic_id_idx ON page_topic (topic_id);
 
 CREATE
 OR REPLACE FUNCTION set_updated_at() RETURNS trigger AS $$ BEGIN NEW.updated_at = NOW();

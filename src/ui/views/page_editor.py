@@ -14,13 +14,15 @@ page = client.get_page(int(page_id)) if page_id else None
 
 st.title("Modifier la page" if page else "Nouvelle page")
 
-topics = [t["topic"] for t in load_topics()]
-topic_index = topics.index(page["topic"]) if page and page["topic"] in topics else None
+page_topics = page["topics"] if page else []
+topic_options = [t["topic"] for t in load_topics()]
+# La liste est en cache : ne pas perdre un thème de la page qui n'y est pas encore.
+topic_options += [topic for topic in page_topics if topic not in topic_options]
 
 title_col, topic_col = st.columns(2)
 title = title_col.text_input("Titre", value=page["title"] if page else "")
-topic = topic_col.selectbox(
-    "Thème", topics, index=topic_index, placeholder="Sans thème"
+topics = topic_col.multiselect(
+    "Thèmes", topic_options, default=page_topics, placeholder="Sans thème"
 )
 
 write_tab, preview_tab = st.tabs(["Écrire", "Aperçu"])
@@ -42,7 +44,7 @@ if save_col.button("Enregistrer", type="primary"):
         st.error("Le titre est obligatoire.")
         st.stop()
 
-    payload = {"title": title, "topic": topic, "content": content or None}
+    payload = {"title": title, "topics": topics, "content": content or None}
     if page:
         client.update_page(page["id"], payload)
     else:
