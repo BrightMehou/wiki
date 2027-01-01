@@ -205,3 +205,36 @@ def test_topics_are_displayed(api: MagicMock) -> None:
     app = open_page("views/topics.py")
 
     assert len(app.dataframe) == 1
+
+
+def test_dashboard_shows_topic_stats(api: MagicMock) -> None:
+    api.get_topic_stats.return_value = {
+        "pages": 5,
+        "pages_without_topic": 1,
+        "topics": [
+            {"topic": "Art", "pages": 4, "last_updated": "2026-02-03T10:00:00Z"},
+            {"topic": "Sciences", "pages": 0, "last_updated": None},
+        ],
+    }
+    app = open_page("views/dashboard.py")
+
+    assert {m.label: m.value for m in app.metric} == {
+        "Pages": "5",
+        "Thèmes": "2",
+        "Pages sans thème": "1",
+        "Thèmes inutilisés": "1",
+    }
+    assert len(app.get("vega_lite_chart")) == 1
+    assert len(app.dataframe) == 1
+
+
+def test_dashboard_without_topics(api: MagicMock) -> None:
+    api.get_topic_stats.return_value = {
+        "pages": 0,
+        "pages_without_topic": 0,
+        "topics": [],
+    }
+    app = open_page("views/dashboard.py")
+
+    assert "Aucun thème" in app.info[0].value
+    assert not app.dataframe

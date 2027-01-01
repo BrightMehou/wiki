@@ -16,6 +16,7 @@ nav = st.navigation(
         st.Page("views/page.py", title="Page", visibility="hidden"),
         st.Page("views/page_editor.py", title="Éditeur", visibility="hidden"),
         st.Page("views/topics.py", title="Thèmes", icon="🏷️"),
+        st.Page("views/dashboard.py", title="Tableau de bord", icon="📊"),
     ]
 )
 

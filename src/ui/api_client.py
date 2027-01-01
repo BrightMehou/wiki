@@ -58,3 +58,7 @@ class WikiClient:
 
     def update_topic(self, topic_id: int, topic: str) -> None:
         self._request("PUT", f"/topic/{topic_id}", json={"topic": topic})
+
+    # Statistiques
+    def get_topic_stats(self) -> dict:
+        return self._request("GET", "/stats/topics").json()
