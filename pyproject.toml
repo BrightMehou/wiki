@@ -9,6 +9,7 @@ dependencies = [
     "fastapi[standard]>=0.160.0",
     "httpx2>=2.10.0",
     "pandas>=3.0.1",
+    "pillow>=12",
     "psycopg[binary]>=3.3.3",
     "sqlalchemy>=2.1.0",
     "streamlit>=1.65.0",

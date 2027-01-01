@@ -62,7 +62,7 @@ def truncate_tables(connection: Connection) -> None:
     connection.execute(
         text(
             """
-            TRUNCATE TABLE page, topic
+            TRUNCATE TABLE page_topic, page, topic
             RESTART IDENTITY CASCADE
             """
         )
@@ -77,7 +77,9 @@ def generate_pages(count: int = 200) -> list[dict]:
         pages.append(
             {
                 "title": fake.sentence(nb_words=4).rstrip("."),
-                "topic": fake.random_element([*TOPICS, None]),
+                "topics": fake.random_elements(
+                    TOPICS, length=fake.random_int(0, 3), unique=True
+                ),
                 "content": f"## {fake.sentence()}\n\n{fake.paragraph()}\n\n{points}",
                 "date": fake.date_time_between("-2y", "-1d", tzinfo=UTC),
             }
@@ -95,14 +97,15 @@ def seed(connection: Connection) -> None:
     connection.execute(
         text(
             """
-            INSERT INTO page (title, content, topic_id, created_at, updated_at)
-            VALUES (
-                :title,
-                :content,
-                (SELECT id FROM topic WHERE topic = :topic),
-                :date,
-                :date
+            WITH new_page AS (
+                INSERT INTO page (title, content, created_at, updated_at)
+                VALUES (:title, :content, :date, :date)
+                RETURNING id
             )
+            INSERT INTO page_topic (page_id, topic_id)
+            SELECT new_page.id, topic.id
+            FROM new_page
+            JOIN topic ON topic.topic = ANY(:topics)
             """
         ),
         generate_pages(),

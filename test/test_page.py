@@ -5,7 +5,11 @@ from fastapi.testclient import TestClient
 
 from test.conftest import run_init_db
 
-PAGE = {"title": "Les chats", "topic": "Art", "content": "    code\n# Bonjour"}
+PAGE = {
+    "title": "Les chats",
+    "topics": ["Art", "Histoire"],
+    "content": "    code\n# Bonjour",
+}
 
 
 def test_page_crud(database: None, client: TestClient) -> None:
@@ -17,12 +21,18 @@ def test_page_crud(database: None, client: TestClient) -> None:
     created = client.get(path).json()
     assert {key: created[key] for key in PAGE} == PAGE
 
-    update = {"title": "Les chiens", "topic": None, "content": None}
+    update = {"title": "Les chiens", "topics": [], "content": None}
     assert client.put(path, json=update).status_code == 204
 
     updated = client.get(path).json()
     assert {key: updated[key] for key in update} == update
     assert updated["updated_at"] > created["updated_at"]
+    assert updated["created_at"] == created["created_at"]
+
+    # Un doublon (aux espaces près) est ignoré, et la page est supprimable avec ses thèmes.
+    topics = ["Sciences", "Art", " Art "]
+    assert client.put(path, json=update | {"topics": topics}).status_code == 204
+    assert client.get(path).json()["topics"] == ["Art", "Sciences"]
 
     assert client.delete(path).status_code == 204
     for method in ("GET", "DELETE"):
@@ -31,7 +41,7 @@ def test_page_crud(database: None, client: TestClient) -> None:
 
 
 def test_list_filters_and_order(database: None, client: TestClient) -> None:
-    def add(**page: str) -> int:
+    def add(**page: str | list[str]) -> int:
         return client.post("/page/", json=page).json()["id"]
 
     def ids(**params: str | list[str]) -> list[int]:
@@ -41,13 +51,16 @@ def test_list_filters_and_order(database: None, client: TestClient) -> None:
     for topic in ("Thème A", "Thème B"):
         client.post("/topic/", json={"topic": topic})
 
-    first = add(title="Zèbre", topic="Thème A")
+    first = add(title="Zèbre", topics=["Thème A", "Thème B"])
     second = add(title="Savane", content="On y voit un zèbre")
-    third = add(title="Autre", topic="Thème B")
+    third = add(title="Autre", topics=["Thème B"])
 
     assert ids(search="ZÈBRE") == [second, first]
     assert ids(topics=["Thème A", "Thème B"]) == [third, first]
     assert ids(topics=["Thème A"], search="zèbre") == [first]
+    # Le filtre ne masque pas les autres thèmes de la page.
+    filtered = client.get("/page/", params={"topics": "Thème A"}).json()
+    assert [page["topics"] for page in filtered] == [["Thème A", "Thème B"]]
     assert ids(search="introuvable") == []
     assert ids()[:3] == [third, second, first]
 
@@ -63,7 +76,7 @@ def test_restart_resets_data(database: None, client: TestClient) -> None:
     assert "À effacer" not in [page["title"] for page in pages]
 
 
-@pytest.mark.parametrize("field", ["topic", "content"])
+@pytest.mark.parametrize("field", ["topics", "content"])
 def test_update_page_rejects_missing_field(
     client: TestClient, mock_db_conn: MagicMock, field: str
 ) -> None:
@@ -77,7 +90,7 @@ def test_update_page_rejects_missing_field(
 def test_unknown_topic_is_rejected(
     client: TestClient, mock_db_conn: MagicMock, method: str, path: str
 ) -> None:
-    mock_db_conn.execute.return_value.fetchone.return_value = None
+    mock_db_conn.execute.return_value.all.return_value = []
 
     response = client.request(method, path, json=PAGE)
 
