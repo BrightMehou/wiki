@@ -16,6 +16,28 @@ PAGE = {
     "content": "# Bonjour",
     "created_at": "2026-01-15T10:00:00Z",
     "updated_at": "2026-02-03T10:00:00Z",
+    "views": 12,
+    "last_viewed_at": "2026-02-04T10:00:00Z",
+}
+
+
+VERSIONS = [
+    {"version": 2, "created_at": "2026-02-03T10:00:00Z"},
+    {"version": 1, "created_at": "2026-01-15T10:00:00Z"},
+]
+
+
+ACTIVITY = {
+    "views": 40,
+    "recent_views": 7,
+    "recent_changes": 2,
+    "pages_never_viewed": 3,
+    "months": [
+        {"month": "2026-01-01", "views": 33, "changes": 0},
+        {"month": "2026-02-01", "views": 7, "changes": 2},
+    ],
+    "most_viewed": [{"id": 3, "title": "Les chats", "views": 12, "changes": 1}],
+    "most_changed": [{"id": 3, "title": "Les chats", "views": 12, "changes": 1}],
 }
 
 
@@ -39,6 +61,11 @@ def api(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     fake.get_pages.return_value = [PAGE]
     fake.get_page.return_value = PAGE
     fake.get_page_image.return_value = make_png()
+    fake.get_page_versions.return_value = VERSIONS
+    fake.get_page_version.side_effect = lambda page_id, version: next(
+        v | {"content": f"Texte {version}"} for v in VERSIONS if v["version"] == version
+    )
+    fake.get_activity_stats.return_value = ACTIVITY
     monkeypatch.setattr(resources, "get_client", lambda: fake)
     resources.load_topics.clear()
     return fake
@@ -115,10 +142,37 @@ def test_page_is_displayed(api: MagicMock) -> None:
     api.get_page_image.assert_called_once_with(3)
     assert len(app.get("image")) == 1
     assert app.title[0].value == "Les chats"
-    assert [t.value for t in app.text] == ["15/01/2026", "03/02/2026"]
+    assert [t.value for t in app.text] == ["15/01/2026", "03/02/2026", "12"]
     badges = " ".join(m.value for m in app.markdown)
     assert "Art" in badges and "Histoire" in badges
     assert "# Bonjour" in [m.value for m in app.markdown]
+
+
+def test_view_is_counted_once_per_opening(api: MagicMock) -> None:
+    app = open_page("views/page.py", id="3")
+    app.run()
+    api.create_page_view.assert_called_once_with(3)
+
+    app.query_params["id"] = "4"
+    app.run()
+    api.create_page_view.assert_called_with(4)
+    assert api.create_page_view.call_count == 2
+
+
+def test_leaving_page_allows_a_new_view(api: MagicMock) -> None:
+    app = AppTest.from_file(str(UI_DIR / "app.py"), default_timeout=30)
+    app.session_state["viewed_page"] = "3"
+    app.run()
+
+    assert not app.exception
+    assert "viewed_page" not in app.session_state
+
+
+def test_page_is_displayed_when_view_fails(api: MagicMock) -> None:
+    api.create_page_view.side_effect = httpx2.ConnectError("refusé")
+    app = open_page("views/page.py", id="3")
+
+    assert app.title[0].value == "Les chats"
 
 
 def test_page_is_displayed_without_image(api: MagicMock) -> None:
@@ -140,7 +194,9 @@ def test_page_without_optional_values(api: MagicMock) -> None:
     assert any("Sans thème" in m.value for m in app.markdown)
 
 
-@pytest.mark.parametrize("name", ["views/page.py", "views/page_editor.py"])
+@pytest.mark.parametrize(
+    "name", ["views/page.py", "views/page_editor.py", "views/page_history.py"]
+)
 def test_invalid_id_shows_message(api: MagicMock, name: str) -> None:
     app = open_page(name, id="abc")
 
@@ -154,6 +210,39 @@ def test_delete_page(api: MagicMock, switch_page: MagicMock) -> None:
 
     api.delete_page.assert_called_once_with(3)
     switch_page.assert_called_once_with("views/home.py")
+
+
+def test_page_opens_history(api: MagicMock, switch_page: MagicMock) -> None:
+    app = open_page("views/page.py", id="3")
+    click(app, "Historique")
+
+    switch_page.assert_called_once_with(
+        "views/page_history.py", query_params={"id": "3"}
+    )
+
+
+def test_history_shows_changes(api: MagicMock) -> None:
+    app = open_page("views/page_history.py", id="3")
+
+    assert app.title[0].value == "Historique : Les chats"
+    assert app.selectbox[0].options == [
+        "Version 2 du 03/02/2026 10:00 (actuelle)",
+        "Version 1 du 15/01/2026 10:00",
+    ]
+    lines = app.code[0].value.splitlines()
+    assert "-Texte 1" in lines and "+Texte 2" in lines
+    # La version actuelle n'est pas à restaurer.
+    assert "Restaurer cette version" not in [b.label for b in app.button]
+
+
+def test_restore_version(api: MagicMock, switch_page: MagicMock) -> None:
+    app = open_page("views/page_history.py", id="3")
+    app.selectbox[0].set_value(1).run()
+    assert "première version" in app.info[0].value
+    click(app, "Restaurer cette version")
+
+    api.restore_page_version.assert_called_once_with(3, 1)
+    switch_page.assert_called_once_with("views/page.py", query_params={"id": "3"})
 
 
 def test_edit_page_keeps_other_values(api: MagicMock, switch_page: MagicMock) -> None:
@@ -212,8 +301,20 @@ def test_dashboard_shows_topic_stats(api: MagicMock) -> None:
         "pages": 5,
         "pages_without_topic": 1,
         "topics": [
-            {"topic": "Art", "pages": 4, "last_updated": "2026-02-03T10:00:00Z"},
-            {"topic": "Sciences", "pages": 0, "last_updated": None},
+            {
+                "topic": "Art",
+                "pages": 4,
+                "last_updated": "2026-02-03T10:00:00Z",
+                "views": 12,
+                "changes": 1,
+            },
+            {
+                "topic": "Sciences",
+                "pages": 0,
+                "last_updated": None,
+                "views": 0,
+                "changes": 0,
+            },
         ],
     }
     app = open_page("views/dashboard.py")
@@ -223,9 +324,13 @@ def test_dashboard_shows_topic_stats(api: MagicMock) -> None:
         "Thèmes": "2",
         "Pages sans thème": "1",
         "Thèmes inutilisés": "1",
+        "Vues": "40",
+        "Vues sur 30 jours": "7",
+        "Modifications sur 30 jours": "2",
+        "Pages jamais vues": "3",
     }
-    assert len(app.get("vega_lite_chart")) == 1
-    assert len(app.dataframe) == 1
+    assert len(app.get("vega_lite_chart")) == 3
+    assert len(app.dataframe) == 3
 
 
 def test_dashboard_without_topics(api: MagicMock) -> None:
@@ -234,7 +339,11 @@ def test_dashboard_without_topics(api: MagicMock) -> None:
         "pages_without_topic": 0,
         "topics": [],
     }
+    api.get_activity_stats.return_value = ACTIVITY | {
+        "most_viewed": [],
+        "most_changed": [],
+    }
     app = open_page("views/dashboard.py")
 
-    assert "Aucun thème" in app.info[0].value
+    assert "Aucun thème" in app.info[-1].value
     assert not app.dataframe

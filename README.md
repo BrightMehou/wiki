@@ -9,7 +9,7 @@ Merci de votre patience !
 ## Structure du projet
 
 ```
-├── .github/workflows/     # CI : build Docker
+├── .github/workflows/     # CI : build Docker et tests
 ├── src/
 │   ├── api/               # FastAPI
 │   ├── db/                # Connexion et tables PostgreSQL
@@ -32,6 +32,17 @@ Merci de votre patience !
 |---------|-----|
 | API (Swagger) | http://localhost:8000/docs |
 | Interface Streamlit | http://localhost:8501 |
+
+## Historique des pages
+
+Chaque changement du contenu d'une page crée une version. Le bouton
+« Historique » d'une page permet de voir les modifications et de restaurer une
+version. Le titre et les thèmes ne sont pas versionnés.
+
+## Vues des pages
+
+Chaque ouverture d'une page dans l'interface ajoute une ligne datée dans la table
+`page_view`. Le nombre de vues et la date de la dernière sont affichés dans la liste.
 
 ### Qualité de code (développeurs)
 

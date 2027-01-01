@@ -32,6 +32,8 @@ class pageOut(BaseModel):
     title: str
     topics: list[str]
     updated_at: datetime
+    views: int
+    last_viewed_at: datetime | None
 
 
 class pageDetail(pageOut):
@@ -83,7 +85,11 @@ def load_pages(
             JOIN topic lt ON lt.id = pt.topic_id
             WHERE pt.page_id = p.id
             ORDER BY lt.topic
-        ) AS topics
+        ) AS topics,
+        (SELECT COUNT(*) FROM page_view pv WHERE pv.page_id = p.id) AS views,
+        (
+            SELECT MAX(pv.viewed_at) FROM page_view pv WHERE pv.page_id = p.id
+        ) AS last_viewed_at
     FROM page p
     WHERE 1=1
     """
@@ -122,7 +128,11 @@ def get_page(page_id: int, connection: Annotated[Connection, Depends(get_db)]):
             JOIN topic lt ON lt.id = pt.topic_id
             WHERE pt.page_id = p.id
             ORDER BY lt.topic
-        ) AS topics
+        ) AS topics,
+        (SELECT COUNT(*) FROM page_view pv WHERE pv.page_id = p.id) AS views,
+        (
+            SELECT MAX(pv.viewed_at) FROM page_view pv WHERE pv.page_id = p.id
+        ) AS last_viewed_at
     FROM page p
     WHERE p.id = {page_id};
     """

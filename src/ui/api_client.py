@@ -49,6 +49,19 @@ class WikiClient:
     def delete_page(self, page_id: int) -> None:
         self._request("DELETE", f"/page/{page_id}")
 
+    def create_page_view(self, page_id: int) -> None:
+        self._request("POST", f"/page/{page_id}/views/")
+
+    # Versions des pages
+    def get_page_versions(self, page_id: int) -> list[dict]:
+        return self._request("GET", f"/page/{page_id}/versions/").json()
+
+    def get_page_version(self, page_id: int, version: int) -> dict:
+        return self._request("GET", f"/page/{page_id}/versions/{version}").json()
+
+    def restore_page_version(self, page_id: int, version: int) -> None:
+        self._request("POST", f"/page/{page_id}/versions/{version}/restore")
+
     # Thèmes
     def get_topics(self) -> list[dict]:
         return self._request("GET", "/topic/").json()
@@ -62,3 +75,6 @@ class WikiClient:
     # Statistiques
     def get_topic_stats(self) -> dict:
         return self._request("GET", "/stats/topics").json()
+
+    def get_activity_stats(self) -> dict:
+        return self._request("GET", "/stats/activity").json()

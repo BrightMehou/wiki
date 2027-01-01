@@ -16,6 +16,15 @@ if not page_id.isdecimal():
     st.error("Adresse de page invalide.")
     st.stop()
 
+# Streamlit relance ce script à chaque clic : ne compter que l'ouverture.
+if st.session_state.get("viewed_page") != page_id:
+    try:
+        client.create_page_view(int(page_id))
+        st.session_state["viewed_page"] = page_id
+    except httpx2.HTTPError as exc:
+        # Une vue non comptée ne doit pas empêcher la lecture.
+        logger.warning("Vue de la page %s non enregistrée : %s", page_id, exc)
+
 page = client.get_page(int(page_id))
 
 with st.container(horizontal=True):
@@ -24,8 +33,10 @@ with st.container(horizontal=True):
     st.space("stretch")
     if st.button("Modifier", icon=":material/edit:"):
         st.switch_page("views/page_editor.py", query_params={"id": page_id})
+    if st.button("Historique", icon=":material/history:"):
+        st.switch_page("views/page_history.py", query_params={"id": page_id})
     with st.popover("Supprimer", icon=":material/delete:"):
-        st.write("Cette suppression est définitive.")
+        st.write("La page et son historique seront définitivement supprimés.")
         if st.button("Confirmer la suppression", type="primary"):
             client.delete_page(page["id"])
             st.switch_page("views/home.py")
@@ -51,5 +62,7 @@ with info_col.container(border=True, height="stretch"):
     st.text(f"{datetime.fromisoformat(page['created_at']):%d/%m/%Y}")
     st.caption(":material/edit_calendar: Modifiée le")
     st.text(f"{datetime.fromisoformat(page['updated_at']):%d/%m/%Y}")
+    st.caption(":material/visibility: Vues")
+    st.text(str(page["views"]))
 
 st.markdown(page["content"] or "*Cette page est vide.*")

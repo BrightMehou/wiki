@@ -23,12 +23,16 @@ event = st.dataframe(
     on_select="rerun",
     selection_mode="single-row",
     hide_index=True,
-    column_order=("title", "topics", "updated_at"),
+    column_order=("title", "topics", "updated_at", "views", "last_viewed_at"),
     column_config={
         "title": "Titre",
         "topics": st.column_config.ListColumn("Thèmes"),
         "updated_at": st.column_config.DatetimeColumn(
             "Modifiée le", format="DD/MM/YYYY"
+        ),
+        "views": "Vues",
+        "last_viewed_at": st.column_config.DatetimeColumn(
+            "Vue le", format="DD/MM/YYYY"
         ),
     },
 )

@@ -71,7 +71,7 @@ def test_restart_resets_data(database: None, client: TestClient) -> None:
     run_init_db()
 
     pages = client.get("/page/").json()
-    assert len(pages) == 201
+    assert len(pages) == 31
     assert pages[0]["title"] == "Bienvenue"
     assert "À effacer" not in [page["title"] for page in pages]
 

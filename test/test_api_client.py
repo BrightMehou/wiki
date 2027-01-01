@@ -47,6 +47,15 @@ def test_update_topic_accepts_empty_response() -> None:
     assert json.loads(requests[0].content) == {"topic": "Python"}
 
 
+def test_restore_page_version() -> None:
+    client, requests = make_client(httpx2.Response(204))
+
+    client.restore_page_version(3, 2)
+
+    assert requests[0].method == "POST"
+    assert requests[0].url.path == "/page/3/versions/2/restore"
+
+
 def test_http_error_is_raised() -> None:
     client, _ = make_client(httpx2.Response(404, json={"detail": "absent"}))
 
